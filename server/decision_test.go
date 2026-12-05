@@ -605,9 +605,8 @@ func TestCloseConnection(t *testing.T) {
 	if d := ev.wait(t, server.EventDisconnected); d.Conn != e.Conn || d.Reason != server.ReasonCloseConnection || d.Err != nil {
 		t.Fatalf("event %+v", d)
 	}
-	if got := m.get(func(m *metrics) int { return len(m.disconnects) }); got != 1 {
-		t.Fatalf("%d OnDisconnect", got)
-	}
+	// The metrics are called on the reporter, apart from the events: wait for them.
+	eventually(t, "OnDisconnect", func() bool { return m.get(func(m *metrics) int { return len(m.disconnects) }) == 1 })
 	for _, id := range []uint64{e.Conn, 0, 12345} {
 		if err := s.CloseConnection(id); !errors.Is(err, knx.ErrClosed) {
 			t.Errorf("CloseConnection(%d) = %v, want knx.ErrClosed", id, err)
@@ -636,9 +635,9 @@ func TestReconnectReported(t *testing.T) {
 		second.Conn == first.Conn || second.Channel != ch {
 		t.Fatalf("first %+v, gone %+v, second %+v", first, gone, second)
 	}
-	if c, d := m.connects.Load(), m.disconnects.Load(); c != 2 || d != 1 {
-		t.Fatalf("OnConnect %d, OnDisconnect %d; want 2, 1", c, d)
-	}
+	// The metrics are called on the reporter, apart from the events: wait
+	// for them.
+	eventually(t, "OnConnect 2 and OnDisconnect 1", func() bool { return m.connects.Load() == 2 && m.disconnects.Load() == 1 })
 	if conns := s.Connections(); len(conns) != 1 || conns[0].ID != second.Conn {
 		t.Fatalf("connections %+v", conns)
 	}
