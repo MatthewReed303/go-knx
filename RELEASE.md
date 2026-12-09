@@ -7,7 +7,7 @@ that version as the release notes. Add the section, headed exactly
 
 ## v0.21.0
 
-**Date:** unreleased
+**Date:** 2026-12-09
 **Previous release:** v0.20.0
 
 ## Summary
@@ -15,7 +15,9 @@ that version as the release notes. Add the section, headed exactly
 `device.Device.Remove` removes group objects from a device, so an
 application changes what a running server's device serves (a group
 object added, changed or dropped) without restarting the server and
-dropping its tunnelling clients. No dependency changes.
+dropping its tunnelling clients. Contributed by Matthew Reed
+(otfabric/go-knx#60). The KNX master data pin moves to version 334 with
+no subtype changes (otfabric/go-knx#59). No dependency changes.
 
 ## Changes
 
@@ -24,8 +26,35 @@ dropping its tunnelling clients. No dependency changes.
 - **`device.Device.Remove`.** Removes group objects by identity; an
   object the device does not have is ignored. A telegram handled after it
   returns no longer reaches them (no read answered, no write taken); the
-  objects keep their values. Who notices: an application whose group
+  objects keep their values, so one added again goes on with the value it
+  had. `Transmit` does not look at the device's objects and still sends
+  for an object it is given. Who notices: an application whose group
   objects change while its server runs, which until now could only add.
+
+### Changed
+
+- KNX master data pin: version 334 (was 330; schema 23). No subtype is
+  added, removed or changed; only the version and the SHA-256 of
+  `dpt/masterdata_gen.go` change (otfabric/go-knx#59).
+
+### Documentation
+
+- docs/standards/SPECIFICATIONS.md and docs/IMPLEMENTATION-STATUS.md
+  named master data version 327 after the pin had moved to 330; both now
+  name 334.
+
+### Tests
+
+- device `TestDeviceRemove`: the list, `Object`, a removed object
+  answering no read and taking no write, re-adding with its value,
+  `Remove()` of nothing.
+- device `TestConcurrentRemove`: `Remove` and `Add` racing `Handle`,
+  `Transmit` and `Objects` under `-race`; no answer once every object is
+  removed.
+- e2e `TestDeviceRemoveWhileServing`: over UDP, a tunnelling client stays
+  connected while the server's device loses an object (reads time out,
+  writes are not taken, the other object answers) and gets it back with
+  its value.
 
 ---
 

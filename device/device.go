@@ -212,7 +212,8 @@ func (d *Device) Add(objs ...*GroupObject) *Device {
 // does not have is ignored. A telegram handled after Remove returns no
 // longer reaches them: they answer no read and take no write. The
 // objects keep their values, so one removed and added again (or added
-// to another device) goes on with the value it had.
+// to another device) goes on with the value it had. Transmit does not
+// look at the device's objects: it still sends for an object it is given.
 func (d *Device) Remove(objs ...*GroupObject) *Device {
 	d.mu.Lock()
 	d.objects = slices.DeleteFunc(d.objects, func(o *GroupObject) bool { return slices.Contains(objs, o) })

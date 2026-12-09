@@ -82,7 +82,7 @@ The handler runs on the goroutine that calls Handle and may call the device's me
 func (d *Device) Remove(objs ...*GroupObject) *Device
 ```
 
-Remove removes group objects, each by identity; an object the device does not have is ignored. A telegram handled after Remove returns no longer reaches them: they answer no read and take no write. The objects keep their values, so one removed and added again (or added to another device) goes on with the value it had.
+Remove removes group objects, each by identity; an object the device does not have is ignored. A telegram handled after Remove returns no longer reaches them: they answer no read and take no write. The objects keep their values, so one removed and added again (or added to another device) goes on with the value it had. Transmit does not look at the device's objects: it still sends for an object it is given.
 
 #### func (Device) Transmit
 

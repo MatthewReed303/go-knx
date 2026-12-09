@@ -369,3 +369,47 @@ func TestDeviceRemove(t *testing.T) {
 		t.Fatal("Remove of nothing removed something")
 	}
 }
+
+// Remove and Add race with Handle, Transmit and Objects without a data
+// race (go test -race); once the last Remove has returned, a read is not
+// answered.
+func TestConcurrentRemove(t *testing.T) {
+	d := device.New("dev", devAddr)
+	objs := make([]*device.GroupObject, 4)
+	for i := range objs {
+		objs[i] = mustObject(t, "o", "5.001", "CRW", "1/2/3")
+		_ = objs[i].Set(50.0)
+	}
+	d.Add(objs...)
+	d.OnChange(func(device.Event) {})
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			o := objs[i%len(objs)]
+			for j := range 100 {
+				switch j % 4 {
+				case 0:
+					d.Remove(o)
+				case 1:
+					d.Add(o)
+				case 2:
+					d.Handle(frame(t, other, ga, write(t, apdu.GroupValue{Data: []byte{byte(j)}})))
+				default:
+					d.Handle(frame(t, other, ga, apdu.GroupValueRead()))
+					_, _ = d.Transmit(o, float64(j%100))
+					d.Objects()
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
+	d.Remove(objs...)
+	if n := len(d.Objects()); n != 0 {
+		t.Fatalf("%d objects after removing all", n)
+	}
+	if out := d.Handle(frame(t, other, ga, apdu.GroupValueRead())); out != nil {
+		t.Fatalf("answer after removing all: %v", out)
+	}
+}
