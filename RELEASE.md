@@ -5,6 +5,30 @@ it computes the version, tags it and publishes this file's section of
 that version as the release notes. Add the section, headed exactly
 `## vX.Y.Z` and closed by a line `---`, before running it.
 
+## v0.21.0
+
+**Date:** unreleased
+**Previous release:** v0.20.0
+
+## Summary
+
+`device.Device.Remove` removes group objects from a device, so an
+application changes what a running server's device serves (a group
+object added, changed or dropped) without restarting the server and
+dropping its tunnelling clients. No dependency changes.
+
+## Changes
+
+### Added
+
+- **`device.Device.Remove`.** Removes group objects by identity; an
+  object the device does not have is ignored. A telegram handled after it
+  returns no longer reaches them (no read answered, no write taken); the
+  objects keep their values. Who notices: an application whose group
+  objects change while its server runs, which until now could only add.
+
+---
+
 ## v0.20.0
 
 **Date:** 2026-12-05
